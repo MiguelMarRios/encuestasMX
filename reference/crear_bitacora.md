@@ -40,6 +40,6 @@ La ruta, de forma invisible.
 ``` r
 f <- tempfile(fileext = ".qmd")
 crear_bitacora(f, "enoe", 2025, "sdem", titulo = "Desocupación por estado")
-#> ✔ Creé /tmp/Rtmpde6Y7q/file199e7268a6be.qmd.
+#> ✔ Creé /tmp/RtmphA9DN3/file1b171eaa7f1b.qmd.
 #> ℹ Llena cada sección y renderiza con Quarto.
 ```

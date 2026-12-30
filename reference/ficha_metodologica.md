@@ -63,5 +63,5 @@ ficha_metodologica(d)
 #> 12                                                                                                  90 %
 #> 13                                                       CV < 15 % alta; 15 a 30 % moderada; > 30 % baja
 #> 14                                                                                            2026-12-30
-#> 15                                             R 4.6.2, encuestasMX 0.8.2, survey 4.5, importinegi 2.0.0
+#> 15                                             R 4.6.2, encuestasMX 0.8.3, survey 4.5, importinegi 2.0.0
 ```

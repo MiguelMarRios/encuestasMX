@@ -1,5 +1,11 @@
 # Changelog
 
+## encuestasMX 0.8.3
+
+- Cambia la licencia de MIT a AGPL-3. Para productos cerrados hay
+  licencia comercial con el autor, y los nombres y logos no van
+  incluidos: ver COMERCIAL.md.
+
 ## encuestasMX 0.8.2
 
 - [`disenar()`](https://miguelmarrios.github.io/encuestasMX/reference/disenar.md)
