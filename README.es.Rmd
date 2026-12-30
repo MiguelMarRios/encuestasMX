@@ -1,0 +1,240 @@
+---
+output: github_document
+---
+
+<!-- README.es.md se genera desde README.es.Rmd. Edita ese archivo. -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+options(cli.unicode = TRUE, cli.num_colors = 1, width = 90)
+```
+
+# encuestasMX <a href="https://github.com/MiguelMarRios/encuestasMX"><img src="man/figures/logo.png" align="right" height="139" alt="encuestasMX" /></a>
+[English](README.md) | Español
+
+<!-- badges: start -->
+[![R-CMD-check](https://github.com/MiguelMarRios/encuestasMX/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/MiguelMarRios/encuestasMX/actions/workflows/R-CMD-check.yaml)
+<!-- badges: end -->
+
+El paso que sigue a descargar una encuesta del INEGI.
+
+Lee 21 encuestas, de la ENIGH y la ENOE a la ENDIREH, la ENSU y la ENDUTIH, con el diccionario de casi todas. Lo difícil viene después de bajarlas: armar el diseño muestral, saber si la muestra aguanta el cruce que quieres, reproducir la cifra que publicó el INEGI y comparar una encuesta con otra. `encuestasMX` se ocupa de eso.
+
+## Instalación
+
+```r
+# install.packages("pak")
+pak::pak("MiguelMarRios/encuestasMX")
+```
+
+## Qué encuestas trae
+
+```{r}
+resumen <- encuestasMX::resumen_encuestas()
+knitr::kable(resumen[, c("encuesta", "tema", "ediciones", "tablas")])
+```
+
+La ENIGH, la ENOE y la Intercensal se bajan con [importinegi](https://cran.r-project.org/package=importinegi); las demás, de los datos abiertos del INEGI.
+
+## Un teclado que sugiere el código
+
+```r
+teclado()
+```
+
+En RStudio se abre en el panel *Viewer* y sigue a tu script: mientras escribes, sugiere la encuesta, sus años, sus tablas y sus variables, y al tocar una sugerencia la escribe donde está el cursor. Escribe "internet", "violencia" o "agua" y te dice en qué encuesta, tabla y columna está, con el código armado.
+
+Para no soltar el teclado, asigna un atajo a *Aceptar la sugerencia* en *Tools > Modify Keyboard Shortcuts*. Fuera de RStudio se abre en el navegador, y `copiar_teclado("teclado.html")` lo guarda como un archivo que funciona sin R.
+
+En JupyterLab, `activar_sugerencias()` pone lo mismo en el menú de Tab.
+
+## Así funciona
+
+Lee la encuesta; el paquete sabe qué diseño muestral le corresponde.
+
+```{r}
+library(encuestasMX)
+
+enoe <- leer_encuesta("enoe", 2025, "sdem", trimestre = 4)
+```
+
+Calcula el indicador oficial con la definición del INEGI, con su intervalo y su precisión:
+
+```{r}
+calcular_indicador(enoe, "tasa_desocupacion")[, c("estimacion", "li", "ls", "cv", "precision")]
+```
+
+El INEGI publicó 2.5 %. Por estado, el paquete te dice cuáles cifras no deberías publicar sin advertencia:
+
+```{r}
+td <- calcular_indicador(enoe, "tasa_desocupacion", por = "cve_ent", mensajes = FALSE)
+head(td[order(-td$cv), c("nombre_estado", "estimacion", "cv", "precision")], 5)
+```
+
+Para cualquier otra variable, `disenar()` y `estimar()`:
+
+```{r}
+hogares <- leer_encuesta("enigh", 2024, "concentrado", mensajes = FALSE)
+d <- disenar(hogares)
+estimar(d, "ing_cor", tipo = "media")
+```
+
+## Códigos, respuestas y errores
+
+Por omisión recibes los datos como los publica el INEGI. Si quieres las respuestas en lugar de los números, `codificar()` usa el diccionario oficial y deja vacíos los "no sabe":
+
+```{r}
+delitos <- leer_encuesta("envipe", 2026, "tper_vic1", mensajes = FALSE)
+consultar_diccionario(delitos, "insegur entidad")[, c("variable", "descripcion")]
+x <- codificar(delitos)
+```
+
+`revisar_datos()` señala los problemas sin tocar nada, y tú eliges qué corregir:
+
+```r
+revisar_datos(delitos)
+delitos <- corregir_datos(delitos)          # pregunta cuáles
+delitos <- corregir_datos(delitos, "todo")  # todos los que tienen arreglo seguro
+ver_correcciones(delitos)
+```
+
+Con la tabla codificada, `estimar()` da el porcentaje de cada respuesta:
+
+```{r}
+encig <- leer_encuesta("encig", 2025, "principal", codificar = TRUE, mensajes = FALSE)
+estimar(disenar(encig, mensajes = FALSE), "p4_1a", mensajes = FALSE)[, c("respuesta", "estimacion", "li", "ls", "precision")]
+```
+
+`calcular_indicador()` y `armonizar()` necesitan los códigos originales: úsalos antes de codificar.
+
+## Análisis factorial y SEM con preguntas ordinales
+
+`ajustar_sem()` ajusta modelos de lavaan con ponderadores, UPM y estratos, también con escalas Likert o de sí y no (correlaciones policóricas, WLSMV). Corrige los errores estándar y los índices de ajuste:
+
+```r
+d <- disenar(ensanutMX::apilar_ensanut(2021:2024))
+items <- grep("^hwise_", names(d$variables), value = TRUE)
+m <- ajustar_sem(d, paste("inseguridad =~", paste(items, collapse = " + ")), ordinales = TRUE)
+
+summary(m, standardized = TRUE)
+lavaan::fitMeasures(m, c("cfi.scaled", "tli.scaled", "rmsea.scaled", "srmr"))
+correlacion_policorica(d, items[1:4])
+```
+
+Probado con 600 encuestas simuladas, de 1,200 casos en 20 estratos:
+
+| | El intervalo del 95 % acierta | La ji cuadrada rechaza un modelo correcto (debe ser 5 %) |
+|---|---|---|
+| Sin diseño | 83.4 % | 24.2 % |
+| Sólo ponderador | 83.9 % | 26.7 % |
+| `ajustar_sem()` | 94.5 % | 4.7 % |
+
+## Unir tablas y juntar ediciones
+
+Une personas con hogares con las llaves correctas, sin duplicar a nadie:
+
+```r
+personas <- leer_encuesta("enigh", 2024, "poblacion")
+hogares  <- leer_encuesta("enigh", 2024, "concentrado")
+x <- unir_tablas(personas, hogares)   # hereda el diseño de concentrado
+```
+
+Junta ediciones. Antes de hacerlo, el paquete revisa cada variable y avisa si falta en alguna ola, si cambió de categorías o si cruzas una ruptura de serie (por ejemplo, la ENIGH tradicional de 2014 con la Nueva serie de 2016). Las variables del diseño que cambiaron de nombre, como `fac` y `fac_tri` en la ENOE, se unen solas:
+
+```{r}
+h22 <- leer_encuesta("enigh", 2022, "concentrado", mensajes = FALSE)
+h24 <- leer_encuesta("enigh", 2024, "concentrado", mensajes = FALSE)
+x <- apilar_ediciones(h22, h24)
+```
+
+Y compara, con la prueba de significancia que el INEGI marca en sus tablas:
+
+```{r}
+x$cve_ent <- substr(sprintf("%05s", x$ubica_geo), 1, 2)
+deflactor <- 70391 / 63695.46   # pesos de 2022 a pesos de 2024, implícito en las cifras del INEGI
+cambio <- comparar_ediciones(x, "ing_cor", por = "cve_ent", deflactor = deflactor, mensajes = FALSE)
+cambio[cambio$cve_ent %in% c("01", "07", "09"), c("cve_ent", "est_2022", "est_2024", "cambio_pct", "significativa")]
+```
+
+Aguascalientes (3.8 %) no es significativo; Chiapas (−6.7 %) y la Ciudad de México (12.1 %) sí, igual que en las tablas del INEGI.
+
+## Ponderar un panel en línea
+
+Quien contesta una encuesta en línea no salió de un sorteo: suele ser más joven, más urbano y con más estudios. Este panel simulado de 1,200 personas viene así de sesgado:
+
+```{r}
+set.seed(2025)
+panel <- data.frame(
+  sexo = sample(c("Mujer", "Hombre"), 1200, TRUE, c(.58, .42)),
+  edad = grupos_edad(sample(c(24, 37, 52, 68), 1200, TRUE, c(.42, .34, .17, .07))),
+  escolaridad = sample(c("Básica o menos", "Media superior", "Superior"), 1200, TRUE, c(.12, .33, .55))
+)
+objetivo <- margenes_mx(variables = c("sexo", "edad", "escolaridad"))
+x <- calibrar(panel, objetivo, limites = c(0.2, 5))
+```
+
+`calibrar()` ajusta los pesos hasta que las tres variables cuadran con la población, y avisa cuánta precisión costó. Los objetivos salen de la Encuesta Intercensal 2025, para el país o para los estados que pidas.
+
+```{r}
+comparar_composicion(x, objetivo, peso = "peso")
+```
+
+Si tienes una encuesta probabilística con las mismas preguntas, `ponderar_propension()` la usa como referencia y corrige también combinaciones de variables.
+
+Ponderar corrige sólo lo que se explica por las variables que usas. Si quienes entran al panel opinan distinto por otra razón, el sesgo sigue ahí; y los márgenes de error suponen que no es así.
+
+## Lo que lo hace confiable
+
+Las pruebas del paquete reproducen cifras publicadas por el INEGI con los microdatos reales. Si el paquete no da el número oficial, la prueba falla.
+
+| Encuesta | Cifra oficial | El paquete |
+|---|---|---|
+| ENIGH 2024 | Ingreso corriente trimestral por hogar: 77,864 pesos (CDMX 110,685; Colima 86,241) | igual |
+| ENOE 2025-IV | Desocupación 2.5 %, participación 59.3 %, informalidad 55.0 %, PEA 61.3 millones | igual |
+| ENVIPE 2026 | Se siente insegura en su entidad: 74.0 % | igual |
+| Intercensal 2025 | Colima, población en viviendas particulares: 758,987 | igual |
+| Intercensal 2025 | Afiliación a servicios de salud: Ciudad de México 80.1 %, Nuevo León 89.1 %, Oaxaca 54.9 % | igual |
+| ENOE 2019-IV y ENOEN 2021-IV | Desocupación 3.4 % y 3.66 % | igual |
+| ENIGH tradicional 2014 | Ingreso corriente trimestral por hogar: 39,719 pesos | igual |
+| ENIGH 2022 a 2024 | Ingreso corriente +10.6 % real; CDMX +12.1 %; no significativo en Aguascalientes y Chihuahua; Chiapas −6.7 % | igual |
+| ENVIPE 2015 a 2019 y 2021 a 2023 | Se siente insegura en su entidad: 73.2, 72.4, 74.3, 79.4, 78.9, 75.6, 75.9 y 74.6 % | igual |
+| ENSU, 2025-II y IV, 2026-II y III | Inseguro vivir en su ciudad: 63.2, 63.8, 59.8 y 58.1 % | igual |
+| ENDUTIH 2024 y 2025 | Usó internet: 83.1 y 86.1 %; computadora en 2025: 38.1 % | igual |
+| ENCIG 2025 | Satisfecha con el agua potable: 51.4 % | igual |
+| ENBIARE 2021 | Satisfacción con la vida: 8.45 | igual |
+| MOPRADEF 2023 y 2024 | Hace ejercicio en su tiempo libre: 39.8 y 41.1 % | igual |
+| ENADID 2023 | Población: 129.5 millones | igual |
+
+En las demás encuestas y ediciones, `leer_encuesta()` avisa que su cifra oficial todavía no está verificada.
+
+Corren con `Sys.setenv(ENCUESTASMX_VALIDAR = "true")` porque descargan cerca de 1 GB.
+
+## Qué más hace
+
+- **`armonizar()`** agrega `cve_ent`, `cvegeo`, `mujer`, `edad` y `tamano_localidad` con los mismos nombres y categorías en todas las encuestas.
+- **`estimar_areas()`** mejora estimaciones municipales con un modelo de Fay-Herriot. Si las covariables son de [contextoMX](https://github.com/MiguelMarRios/contextoMX), las une solo.
+- **`estimar_local()`** baja a la AGEB urbana y a la manzana con el Censo 2020. Da el error y la confiabilidad de cada cifra y marca las que no conviene publicar.
+- **`marcar_encuesta()`** sirve si leíste los microdatos por tu cuenta.
+
+## Cuidados
+
+- **La precisión sigue al INEGI**: alta con coeficiente de variación menor a 15 %, moderada entre 15 y 30 %, baja arriba de 30 %. Intervalos al 90 %.
+- **Filtra con `disenar(filtro = ...)`**, no borrando filas antes: borrar subestima los errores.
+- **La ENVIPE 2020 no coincide**: da 77.1 % y el INEGI publicó 78.6 %, y aclara que ese año su dato se refiere sólo a marzo.
+- **La ENBIARE 2025 y el MOPRADEF 2025 tampoco**: la satisfacción con la vida da 8.60 y el INEGI publicó 8.62; el MOPRADEF cambió de definición.
+- **La ENAPE 2021 y el MOLEC 2023 y 2024 no traen diseño muestral**: el INEGI no lo publicó.
+- **La prevalencia delictiva de la ENVIPE todavía no está**: su cálculo oficial combina el módulo de victimización con reglas que aún no reproduzco con exactitud. La percepción de inseguridad sí.
+
+## Fuentes
+
+INEGI: microdatos, diccionarios y catálogos de las encuestas de la tabla de arriba. Descarga con importinegi (César Rentería). Claves con [territorioMX](https://github.com/MiguelMarRios/territorioMX).
+
+Paquete escrito con ayuda de Claude, un modelo de IA de Anthropic; el autor revisó el código y los resultados.
+
+## Crédito
+
+Hecho por Miguel Ángel Martínez Ríos ([ORCID 0000-0002-6101-4663](https://orcid.org/0000-0002-6101-4663)). Puedes usarlo, adaptarlo y compartirlo, también en trabajo pagado, con la licencia MIT, que obliga a conservar el aviso de autoría en cualquier copia. Si lo usas en un artículo, informe, mapa, clase o nota, da el crédito al autor:
+
+> Martínez Ríos, M. Á. (2026). *encuestasMX: Descarga, codifica y estima con las encuestas del INEGI y su diseño muestral* (versión 0.8.1). https://github.com/MiguelMarRios/encuestasMX
+
+Cita también a la institución que produjo los datos.

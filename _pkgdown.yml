@@ -1,0 +1,34 @@
+url: https://miguelmarrios.github.io/encuestasMX/
+lang: es
+template:
+  bootstrap: 5
+  bslib:
+    bg: "#FFFFFF"
+    fg: "#2F3A33"
+    primary: "#2E5E6E"
+    navbar-bg: "#2E5E6E"
+    base_font: {google: "Source Sans 3"}
+    heading_font: {google: "Source Serif 4"}
+reference:
+- title: Leer
+  contents: [resumen_encuestas, encuestas_disponibles, leer_encuesta, marcar_encuesta]
+- title: Escribir código con sugerencias
+  contents: [teclado, activar_sugerencias]
+- title: Codificar, revisar y corregir
+  contents: [codificar, consultar_diccionario, poner_diccionario, revisar_datos, corregir_datos, ver_correcciones]
+- title: Diseño y estimación
+  contents: [disenar, estimar]
+- title: Modelos con variables latentes y ordinales
+  contents: [ajustar_sem, correlacion_policorica]
+- title: Indicadores oficiales
+  contents: [indicadores_disponibles, calcular_indicador]
+- title: Unir tablas y juntar ediciones
+  contents: [unir_tablas, revisar_variables, apilar_ediciones, comparar_ediciones]
+- title: Comparar encuestas
+  contents: [armonizar]
+- title: Áreas pequeñas
+  contents: [estimar_areas, estimar_local]
+- title: Ponderar paneles y muestras no probabilísticas
+  contents: [calibrar, margenes_mx, margenes_poblacion, grupos_edad, ponderar_propension, comparar_composicion, tamano_efectivo, disenar_calibrado]
+- title: Reproducibilidad
+  contents: [crear_bitacora, ficha_metodologica]

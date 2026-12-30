@@ -1,0 +1,33 @@
+Package: encuestasMX
+Title: Analizar Encuestas del INEGI con su Diseño Muestral
+Version: 0.8.1
+Authors@R:
+    person("Miguel Ángel", "Martínez Ríos", , "p42538@correo.uia.mx", role = c("aut", "cre", "cph"),
+           comment = c(ORCID = "0000-0002-6101-4663"))
+Description: El paso que sigue a descargar una encuesta del INEGI. Lee 21
+    encuestas, entre ellas la ENIGH (desde 2008), la ENOE (desde 2005), la
+    ENVIPE, la ENSU, la ENDUTIH, la ENDIREH, la ENADID, la ENCIG y la
+    Encuesta Intercensal 2025, con el diccionario de casi todas. Pone las
+    respuestas en lugar de los códigos, revisa errores, reconoce el diseño
+    muestral y estima medias, proporciones, totales y razones con su error
+    estándar, intervalo y coeficiente de variación, y avisa cuando la muestra
+    no alcanza para el dominio pedido. Calcula indicadores oficiales tal como
+    los publica el INEGI, une tablas de una misma encuesta con sus llaves,
+    junta y compara ediciones, armoniza variables comunes y mejora
+    estimaciones municipales con un modelo de Fay-Herriot. También pondera
+    paneles en línea y otras muestras no probabilísticas, e incluye un editor
+    que sugiere el código mientras se escribe.
+License: MIT + file LICENSE
+Language: es
+URL: https://github.com/MiguelMarRios/encuestasMX
+BugReports: https://github.com/MiguelMarRios/encuestasMX/issues
+Depends: R (>= 4.1.0)
+Imports: cli (>= 3.4.0), stats, survey (>= 4.2), tools, utils
+Suggests: contextoMX (>= 0.5.0), data.table, ensanutMX, httpuv, importinegi (>= 2.0.0), knitr, lavaan (>= 0.6-17), lme4, pbivnorm, rmarkdown, rstudioapi, sae, territorioMX, testthat (>= 3.0.0), WeightIt, withr
+VignetteBuilder: knitr
+Remotes: MiguelMarRios/territorioMX, MiguelMarRios/contextoMX, MiguelMarRios/ensanutMX
+Encoding: UTF-8
+LazyData: true
+Config/testthat/edition: 3
+Roxygen: list(markdown = TRUE)
+Config/roxygen2/version: 8.1.0

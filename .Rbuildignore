@@ -1,0 +1,17 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^data-raw$
+^LICENSE\.md$
+^README\.Rmd$
+^\.github$
+^_pkgdown\.yml$
+^docs$
+^pkgdown$
+^README\.html$
+^cran-comments\.md$
+^README\.es\.Rmd$
+^README\.es\.md$
+^tests/testthat/Rplots\.pdf$
+^tests/testthat/_problems$
+^tests/testthat/testthat-problems\.rds$
+^CITATION\.cff$

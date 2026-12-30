@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teclado de encuestas</title>
+<meta name="description" content="Escribe código de R para las encuestas del INEGI con sugerencias, como en el teclado del teléfono.">
+<style>
+/*LETRA*/
+:root{color-scheme:light;--bg:#E8E6DF;--panel:#F7F6F2;--ink:#1E2416;--sub:#5B604F;--olivo:#4E5A2E;--olivo2:#DCE0C8;--acento:#2E5EAA;--borde:#CFCCC0;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Libre Franklin",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(130px,1fr) auto;height:100dvh}
+button,select,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--acento);outline-offset:-2px}
+header{background:var(--olivo);color:#F3F1E6;display:flex;align-items:center;gap:8px;padding:7px 14px;flex-wrap:wrap}h1{font-size:18px;margin:0 auto 0 0}
+header button,header select{border:1px solid #9aa57a;background:none;border-radius:6px;min-height:36px;padding:0 12px;color:#F3F1E6;font-size:14px}header select option{color:var(--ink)}header .pri{background:#F3F1E6;color:var(--olivo);font-weight:700}
+#hoja{position:relative;overflow:auto;background:#fff}
+#hoja div{position:relative;min-height:100%;width:max-content;min-width:100%}
+#ver,#t{margin:0;padding:18px 18px 60px;font:15.5px/1.65 var(--mono);white-space:pre;tab-size:2;letter-spacing:0;border:0}
+#ver{min-height:100%;pointer-events:none;color:var(--ink)}#t{position:absolute;inset:0;width:100%;height:100%;resize:none;overflow:hidden;background:none;color:transparent;caret-color:var(--ink);outline:0}
+#ver .c{color:#777c69}#ver .s{color:#8a4b14}#ver .n{color:#2E5EAA}#ver .f{color:var(--olivo);font-weight:700}#ver .g{color:#a9ab9c}
+#pie{background:#D2D0C6;border-top:1px solid #b9b6a8;padding:7px 8px 9px}#mal{color:#8f1428;font-size:14px;margin:0 4px 6px;font-weight:700}
+#teclas{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}#teclas button{background:#fff;border:0;border-radius:6px;box-shadow:0 1px 0 #8f8c7f;height:50px;padding:0 10px;font:600 15px/1.2 var(--mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#teclas button:hover,#lista button:hover,#lista button:focus{background:var(--olivo2)}#teclas button:active{transform:translateY(1px);box-shadow:none}#teclas button:disabled{background:#e4e2d9;box-shadow:none}#teclas button:first-child:enabled{background:#EFF1E3}
+#lista{margin-top:8px;height:186px;overflow-y:auto;background:var(--panel);border-radius:6px}#lista button{display:grid;grid-template-columns:minmax(150px,33%) 1fr;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid #e4e2d8;background:none;padding:7px 11px;min-height:38px;align-items:baseline}
+#lista b{font:600 14px/1.35 var(--mono);overflow-wrap:anywhere}#lista span{color:var(--sub);font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#msg{position:fixed;left:50%;bottom:290px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:6px;padding:8px 14px;font-size:14px;max-width:90vw}
+body.script{grid-template-rows:auto minmax(0,1fr)}body.script #hoja,body.script #ej,body.script #nuevo,body.script #baja,body.script #copia,body.script #r{display:none!important}body.script #pie{display:flex;flex-direction:column;border:0;background:var(--bg)}body.script #lista{flex:1;height:auto}body.script #msg{bottom:20px}
+#sc{padding:2px 4px 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#sl{font:14px var(--mono);color:var(--sub)}#nada{padding:20px 6px}#nada p{margin:0 0 10px}#nada button{border:0;border-radius:6px;background:var(--olivo);color:#fff;min-height:40px;padding:0 16px}
+@media(max-width:640px){#lista button{grid-template-columns:1fr;gap:1px}#teclas button{font-size:13px;padding:0 6px}#ver,#t{font-size:14px;padding:14px 14px 40px}header{padding:6px 10px}h1{width:100%;font-size:17px}header button,header select{padding:0 9px}header select{flex:1 1 80px}#lista{height:170px}body.script h1{width:auto}}
+@media(max-height:560px){#lista{height:96px}}
+</style>
+</head>
+<body>
+<header><h1>Teclado de encuestas</h1><select id="ej" aria-label="Ejemplos" style="max-width:230px"><option value="">Ejemplos</option></select><button id="modo" hidden></button><button id="nuevo">Vaciar</button><button id="baja">Bajar .R</button><button id="copia">Copiar</button><button id="r" class="pri" hidden>Mandar a R</button></header>
+<main id="hoja"><div><pre id="ver" aria-hidden="true"></pre><textarea id="t" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Código de R"></textarea></div></main>
+<section id="pie"><div id="sc" hidden><code id="sl"></code></div><div id="nada" hidden><p>Abre un script de R y empieza a escribir.</p><button id="abre">Script nuevo</button></div><p id="mal" role="status" hidden></p><div id="teclas" role="group" aria-label="Lo que sigue"></div><div id="lista" role="group" aria-label="Más opciones"></div></section>
+<div id="msg" role="status" hidden></div>
+<!--GUIONES-->
+</body>
+</html>

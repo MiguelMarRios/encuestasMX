@@ -1,0 +1,72 @@
+---
+title: "TITULO"
+author: "AUTOR"
+date: today
+lang: es
+format:
+  html:
+    toc: true
+    code-fold: true
+    embed-resources: true
+execute:
+  warning: false
+---
+
+```{r}
+#| label: preparacion
+#| include: false
+library(encuestasMX)
+set.seed(20261223)
+```
+
+## Pregunta
+
+Escribe aquí, en una o dos oraciones, qué quieres saber y para qué población.
+
+## Fuente
+
+```{r}
+#| label: lectura
+datos <- leer_encuesta("ENCUESTA", EDICION, "TABLA")
+```
+
+## Decisiones de limpieza
+
+Cada decisión que cambie los datos va en su propio bloque, con su motivo. Las
+exclusiones de población se hacen con `disenar(filtro = ...)`, no borrando
+filas, para no subestimar los errores.
+
+```{r}
+#| label: limpieza
+# Ejemplo: recodificar una variable
+# datos$mujer <- datos$sexo == 2
+```
+
+## Diseño muestral
+
+```{r}
+#| label: diseno
+d <- disenar(datos)
+```
+
+## Estimaciones
+
+```{r}
+#| label: estimaciones
+# r <- estimar(d, "VARIABLE", por = "cve_ent")
+# r
+```
+
+## Ficha metodológica
+
+```{r}
+#| label: ficha
+ficha_metodologica(d)
+```
+
+## Entorno
+
+```{r}
+#| label: entorno
+sessionInfo()
+```

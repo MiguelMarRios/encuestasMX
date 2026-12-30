@@ -1,0 +1,9 @@
+Name: Teclado de encuestas
+Description: Abre el panel que sugiere lo que sigue en tu script.
+Binding: abrir_teclado
+Interactive: false
+
+Name: Aceptar la sugerencia
+Description: Escribe en el script la primera sugerencia del teclado de encuestas.
+Binding: aceptar_sugerencia
+Interactive: false

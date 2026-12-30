@@ -1,0 +1,71 @@
+---
+title: "Por dónde empezar"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Por dónde empezar}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6.5, fig.height = 5.4, dpi = 96)
+options(cli.unicode = TRUE)
+```
+
+El paquete tiene muchas funciones, pero casi todo el trabajo pasa por cuatro, en este orden:
+
+1. `leer_encuesta()` baja la tabla y reconoce de qué encuesta es.
+2. `disenar()` arma el diseño muestral.
+3. `estimar()` da la cifra con su error, o `calcular_indicador()` si es un indicador oficial.
+4. `ficha_metodologica()` deja por escrito cómo se hizo.
+
+Lo demás es para casos particulares, y está al final.
+
+```{r}
+library(encuestasMX)
+```
+
+## El camino principal
+
+Con datos reales se ve así (descarga los microdatos del INEGI):
+
+```r
+hogares <- leer_encuesta("enigh", 2024, "concentrado")
+d <- disenar(hogares)
+estimar(d, "ing_cor", tipo = "media", por = "cve_ent")
+```
+
+Para que la guía corra sin internet, aquí uso una tabla simulada con la forma de la ENIGH. `marcar_encuesta()` le dice al paquete qué encuesta es; también sirve si tú leíste los microdatos por tu cuenta.
+
+```{r}
+set.seed(1)
+upm <- rep(1:200, each = 10)
+h <- data.frame(upm = upm, est_dis = (upm - 1) %/% 20 + 1, factor = runif(2000, 100, 900),
+                cve_ent = sprintf("%02d", (upm - 1) %/% 50 + 1),
+                ing_cor = exp(rnorm(2000, 10.6, .6) + rnorm(200, 0, .2)[upm]))
+h <- marcar_encuesta(h, "enigh", 2024, "concentrado")
+d <- disenar(h)
+estimar(d, "ing_cor", tipo = "media", por = "cve_ent")
+```
+
+Tres cosas para leer la salida:
+
+- `li` y `ls` son el intervalo al 90 %, el que usa el INEGI.
+- `cv` es el coeficiente de variación, y `precision` lo traduce: arriba de 30 % es baja.
+- Para quedarte con un subgrupo usa `disenar(filtro = ...)`. Si borras filas antes, el error estándar sale más chico de lo que es.
+
+## Cuándo usar lo demás
+
+| Si quieres | Usa |
+|---|---|
+| La tasa de desocupación u otro indicador oficial | `calcular_indicador()` |
+| Pegar personas con hogares | `unir_tablas()` |
+| Comparar 2022 con 2024 | `apilar_ediciones()` y `comparar_ediciones()` |
+| Cifras municipales con poca muestra | `estimar_areas()` |
+| Ponderar un panel en línea | `calibrar()`; con una encuesta de referencia, `ponderar_propension()` |
+
+## Qué tan comprobado está
+
+Los indicadores se prueban contra cifras publicadas por el INEGI. Los métodos se prueban contra los paquetes de referencia, con los mismos datos: `estimar_areas()` contra `sae`, `ponderar_propension()` contra `WeightIt` y `calibrar()` contra `survey`. Las pruebas están en `tests/testthat/`.
+
+Eso comprueba el cálculo, no tus supuestos. Un modelo de áreas pequeñas con malas covariables da un número preciso y equivocado, y ponderar un panel no corrige lo que las variables de ajuste no explican.
