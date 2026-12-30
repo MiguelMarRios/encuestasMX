@@ -65,7 +65,16 @@ estimar(
 ## Value
 
 Un data frame con los grupos, `estimacion`, `error_estandar`, `cv` (en
-%), `li`, `ls`, `n_muestra` y `precision`.
+%), `li`, `ls`, `n_muestra` y `precision`. Donde hay una sola UPM, o
+todos los casos son iguales, el error queda vacío y la precisión es "sin
+dato": ahí no se puede medir. El intervalo de una proporción no sale de
+0 a 100.
+
+## Details
+
+Los casos sin dato no entran al cálculo, y la función dice cuántos son y
+qué parte de la población representan. También avisa si un código de "no
+sabe", como 99, está entrando como si fuera una cantidad.
 
 ## Examples
 

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">encuestasMX</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.8.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -32,6 +32,24 @@
       <small>Source: <a href="https://github.com/MiguelMarRios/encuestasMX/blob/main/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.8.2" id="encuestasmx-082">encuestasMX 0.8.2<a class="anchor" aria-label="anchor" href="#encuestasmx-082"></a></h2>
+<ul><li>
+<code><a href="../reference/disenar.html">disenar()</a></code> se detiene si el factor de expansión trae comas de miles o coma decimal. Antes esos registros se quitaban como si no tuvieran factor. Un factor guardado como <code>factor</code> de R ya se lee por su valor: antes se usaba el número de nivel.</li>
+<li>
+<code><a href="../reference/disenar.html">disenar()</a></code> se detiene si hay UPM o estratos vacíos. Antes se juntaban en una UPM llamada “NA”.</li>
+<li>
+<code><a href="../reference/estimar.html">estimar()</a></code> y <code><a href="../reference/comparar_ediciones.html">comparar_ediciones()</a></code> dicen cuántos casos quedan fuera por falta de dato y qué parte de la población son, y avisan si un código de “no sabe” entra como número o si un total suma varias ediciones.</li>
+<li>Cuando un grupo tiene una sola UPM, o todos contestaron igual, el error queda vacío y la precisión es “sin dato”. Antes salía error cero y precisión “alta”.</li>
+<li>El intervalo de una proporción ya no sale de 0 a 100.</li>
+<li>
+<code><a href="../reference/armonizar.html">armonizar()</a></code> deja <code>NA</code> donde falta el estado o el municipio (antes, el texto “NA”), y lee bien <code>ubica_geo</code> numérica o de nueve dígitos.</li>
+<li>
+<code><a href="../reference/apilar_ediciones.html">apilar_ediciones()</a></code> no separa “01” y 1 en dos categorías cuando un año se leyó como texto y otro como número.</li>
+<li>
+<code><a href="../reference/calibrar.html">calibrar()</a></code> revisa que los porcentajes sumen 100; <code><a href="../reference/comparar_composicion.html">comparar_composicion()</a></code> ya no cuenta en el total a quien no tiene categoría; <code><a href="../reference/estimar_areas.html">estimar_areas()</a></code> no acepta áreas repetidas.</li>
+<li>Las cifras oficiales de referencia son las mismas que en 0.8.1.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.8.1" id="encuestasmx-081">encuestasMX 0.8.1<a class="anchor" aria-label="anchor" href="#encuestasmx-081"></a></h2>
 <ul><li>El nombre lleva MX en mayúsculas: ahora es <code><a href="https://github.com/MiguelMarRios/encuestasMX" class="external-link">library(encuestasMX)</a></code>, antes <code><a href="https://rdrr.io/r/base/library.html" class="external-link">library(encuestasmx)</a></code>. Las funciones son las mismas.</li>

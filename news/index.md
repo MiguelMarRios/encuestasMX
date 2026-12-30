@@ -1,5 +1,39 @@
 # Changelog
 
+## encuestasMX 0.8.2
+
+- [`disenar()`](https://miguelmarrios.github.io/encuestasMX/reference/disenar.md)
+  se detiene si el factor de expansión trae comas de miles o coma
+  decimal. Antes esos registros se quitaban como si no tuvieran factor.
+  Un factor guardado como `factor` de R ya se lee por su valor: antes se
+  usaba el número de nivel.
+- [`disenar()`](https://miguelmarrios.github.io/encuestasMX/reference/disenar.md)
+  se detiene si hay UPM o estratos vacíos. Antes se juntaban en una UPM
+  llamada “NA”.
+- [`estimar()`](https://miguelmarrios.github.io/encuestasMX/reference/estimar.md)
+  y
+  [`comparar_ediciones()`](https://miguelmarrios.github.io/encuestasMX/reference/comparar_ediciones.md)
+  dicen cuántos casos quedan fuera por falta de dato y qué parte de la
+  población son, y avisan si un código de “no sabe” entra como número o
+  si un total suma varias ediciones.
+- Cuando un grupo tiene una sola UPM, o todos contestaron igual, el
+  error queda vacío y la precisión es “sin dato”. Antes salía error cero
+  y precisión “alta”.
+- El intervalo de una proporción ya no sale de 0 a 100.
+- [`armonizar()`](https://miguelmarrios.github.io/encuestasMX/reference/armonizar.md)
+  deja `NA` donde falta el estado o el municipio (antes, el texto “NA”),
+  y lee bien `ubica_geo` numérica o de nueve dígitos.
+- [`apilar_ediciones()`](https://miguelmarrios.github.io/encuestasMX/reference/apilar_ediciones.md)
+  no separa “01” y 1 en dos categorías cuando un año se leyó como texto
+  y otro como número.
+- [`calibrar()`](https://miguelmarrios.github.io/encuestasMX/reference/calibrar.md)
+  revisa que los porcentajes sumen 100;
+  [`comparar_composicion()`](https://miguelmarrios.github.io/encuestasMX/reference/comparar_composicion.md)
+  ya no cuenta en el total a quien no tiene categoría;
+  [`estimar_areas()`](https://miguelmarrios.github.io/encuestasMX/reference/estimar_areas.md)
+  no acepta áreas repetidas.
+- Las cifras oficiales de referencia son las mismas que en 0.8.1.
+
 ## encuestasMX 0.8.1
 
 - El nombre lleva MX en mayúsculas: ahora es
