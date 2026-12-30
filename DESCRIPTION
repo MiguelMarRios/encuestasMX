@@ -1,6 +1,6 @@
 Package: encuestasMX
 Title: Analizar Encuestas del INEGI con su Diseño Muestral
-Version: 0.8.2
+Version: 0.8.3
 Authors@R:
     person("Miguel Ángel", "Martínez Ríos", , "p42538@correo.uia.mx", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-6101-4663"))
@@ -17,7 +17,7 @@ Description: El paso que sigue a descargar una encuesta del INEGI. Lee 21
     estimaciones municipales con un modelo de Fay-Herriot. También pondera
     paneles en línea y otras muestras no probabilísticas, e incluye un editor
     que sugiere el código mientras se escribe.
-License: MIT + file LICENSE
+License: AGPL-3
 Language: es
 URL: https://github.com/MiguelMarRios/encuestasMX
 BugReports: https://github.com/MiguelMarRios/encuestasMX/issues

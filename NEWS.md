@@ -1,3 +1,7 @@
+# encuestasMX 0.8.3
+
+* Cambia la licencia de MIT a AGPL-3. Para productos cerrados hay licencia comercial con el autor, y los nombres y logos no van incluidos: ver COMERCIAL.md.
+
 # encuestasMX 0.8.2
 
 * `disenar()` se detiene si el factor de expansión trae comas de miles o coma decimal. Antes esos registros se quitaban como si no tuvieran factor. Un factor guardado como `factor` de R ya se lee por su valor: antes se usaba el número de nivel.
