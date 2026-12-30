@@ -121,7 +121,7 @@ apilar_ediciones <- function(..., variables = NULL, solo_comunes = FALSE, cruzar
   renombres <- character()
   for (i in seq_along(tablas)) {
     viejo <- c(regs[[i]]$upm, regs[[i]]$estrato, regs[[i]]$factor)
-    for (j in seq_along(viejo)) if (!is.na(viejo[j]) && viejo[j] != diseno[j] && viejo[j] %in% names(tablas[[i]])) {
+    for (j in seq_along(viejo)) if (!is.na(viejo[j]) && !is.na(diseno[j]) && viejo[j] != diseno[j] && viejo[j] %in% names(tablas[[i]]) && !diseno[j] %in% names(tablas[[i]])) {
       a_i <- attr(tablas[[i]], "encuestasMX")
       names(tablas[[i]])[names(tablas[[i]]) == viejo[j]] <- diseno[j]
       attr(tablas[[i]], "encuestasMX") <- a_i
@@ -139,6 +139,7 @@ apilar_ediciones <- function(..., variables = NULL, solo_comunes = FALSE, cruzar
     t$.edicion <- olas[i]
     t
   })
+  partes <- mismo_tipo(partes)
   out <- do.call(rbind, partes)
   rownames(out) <- NULL
   a <- aa[[length(aa)]]
@@ -178,6 +179,23 @@ apilar_ediciones <- function(..., variables = NULL, solo_comunes = FALSE, cruzar
     if (isTRUE(base$panel) && !isTRUE(a$panel_unido)) avisar(TRUE, "i" = "Las olas est\u00e1n a m\u00e1s de cinco trimestres: no comparten viviendas y se tratan como muestras independientes.")
   }
   out
+}
+
+# Un a\u00f1o le\u00eddo como texto ("01") y otro como n\u00famero (1) se apilar\u00edan como dos categor\u00edas distintas
+mismo_tipo <- function(partes) {
+  for (v in names(partes[[1]])) {
+    esnum <- vapply(partes, function(t) is.numeric(t[[v]]), NA); estxt <- vapply(partes, function(t) is.character(t[[v]]), NA)
+    if (!any(esnum) || !any(estxt)) next
+    txt <- unlist(lapply(partes[estxt], `[[`, v)); txt <- trimws(txt); txt <- txt[!is.na(txt) & txt != ""]
+    if (!length(txt) || !all(es_numero(txt))) next
+    clave <- all(grepl("^[0-9]+$", txt)) && any(grepl("^0[0-9]", txt)) && length(unique(nchar(txt))) == 1
+    for (i in seq_along(partes)) {
+      x <- partes[[i]][[v]]
+      if (clave && esnum[i]) partes[[i]][[v]] <- ifelse(is.na(x), NA_character_, formatC(x, width = nchar(txt[1]), flag = "0", format = "d"))
+      if (!clave && estxt[i]) { x <- trimws(x); x[x == ""] <- NA; partes[[i]][[v]] <- as.numeric(x) }
+    }
+  }
+  partes
 }
 
 lista_corta <- function(x, n = 8) {
@@ -237,6 +255,8 @@ comparar_ediciones <- function(datos, variable, ediciones = NULL, por = NULL, ti
   if (any(sin_dato)) cli::cli_abort("La variable {.field {variable}} no existe en {y_lista(names(sin_dato)[sin_dato])}.")
   if (!is.null(deflactor)) {
     ini <- x$.edicion == ediciones[1]
+    if (!is.numeric(deflactor) || length(deflactor) != 1 || !is.finite(deflactor) || deflactor <= 0) cli::cli_abort("{.arg deflactor} debe ser un n\u00famero positivo.")
+    if (tipo == "razon") cli::cli_warn("El deflactor no se aplica a las razones: la ola inicial queda en sus propios precios.")
     if (tipo != "razon") x[[variable]][ini] <- x[[variable]][ini] * deflactor
   }
   binaria <- all(x[[variable]] %in% c(0, 1, NA))
@@ -245,14 +265,17 @@ comparar_ediciones <- function(datos, variable, ediciones = NULL, por = NULL, ti
   d <- disenar(x, mensajes = FALSE)
   z <- stats::qnorm(1 - (1 - confianza) / 2)
   f <- stats::as.formula(paste0("~`", variable, "`"))
+  if (isTRUE(mensajes)) avisar_faltantes(d, variable, denominador, por, if (tipo == "total") "media" else tipo)
   grupos <- if (is.null(por)) list(todo = rep(TRUE, nrow(d$variables))) else split(seq_len(nrow(d$variables)), interaction(d$variables[por], drop = TRUE, sep = "\r"))
   res <- lapply(names(grupos), function(g) {
     dg <- if (is.null(por)) d else d[seq_len(nrow(d$variables)) %in% grupos[[g]], ]
+    # Un grupo que s\u00f3lo existe en una de las dos olas no se puede comparar
+    con <- !is.na(dg$variables[[variable]]) & (if (is.null(denominador)) TRUE else !is.na(dg$variables[[denominador]]))
+    if (!all(ediciones %in% dg$variables$.edicion[con])) return(rep(NA_real_, 8))
     fun <- switch(tipo, media = survey::svymean, total = survey::svytotal, razon = survey::svyratio)
     args <- list(formula = f, by = ~.edicion, design = dg, FUN = fun, na.rm = TRUE, covmat = TRUE)
     if (tipo == "razon") args$denominator <- stats::as.formula(paste0("~`", denominador, "`"))
-    b <- tryCatch(do.call(survey::svyby, args), error = function(e) NULL)
-    if (is.null(b)) return(rep(NA_real_, 8))
+    b <- do.call(survey::svyby, args)
     est <- stats::coef(b); V <- stats::vcov(b)
     nm <- as.character(b$.edicion)
     i1 <- match(ediciones[1], nm); i2 <- match(ediciones[2], nm)
@@ -270,8 +293,10 @@ comparar_ediciones <- function(datos, variable, ediciones = NULL, por = NULL, ti
   out$inicial <- res[, 1] * escala; out$final <- res[, 2] * escala
   out$diferencia <- res[, 3] * escala; out$ee_diferencia <- res[, 4] * escala
   out$li <- out$diferencia - z * out$ee_diferencia; out$ls <- out$diferencia + z * out$ee_diferencia
+  nulo <- !is.na(out$ee_diferencia) & out$ee_diferencia <= 1e-9 * pmax(abs(out$inicial), abs(out$final), na.rm = TRUE)
+  out[nulo, c("ee_diferencia", "li", "ls")] <- NA; res[!is.finite(res[, 5]) | nulo, 6] <- NA; res[!is.finite(res[, 5]), 5] <- NA
   out$cambio_pct <- 100 * res[, 5]; out$li_pct <- out$cambio_pct - z * 100 * res[, 6]; out$ls_pct <- out$cambio_pct + z * 100 * res[, 6]
-  out$significativa <- !is.na(out$li) & (out$li > 0 | out$ls < 0)
+  out$significativa <- ifelse(is.na(out$li), NA, out$li > 0 | out$ls < 0)
   names(out)[names(out) == "inicial"] <- paste0("est_", ediciones[1]); names(out)[names(out) == "final"] <- paste0("est_", ediciones[2])
   rownames(out) <- NULL
   if (isTRUE(mensajes)) {
@@ -283,6 +308,8 @@ comparar_ediciones <- function(datos, variable, ediciones = NULL, por = NULL, ti
       txt <- paste0(ns, pl(ns, " diferencia no es", " diferencias no son"), " estad\u00edsticamente significativa", pl(ns, "", "s"), ": no las reportes como cambio.")
       avisar(TRUE, "i" = "{txt}")
     }
+    nd <- sum(is.na(out$significativa))
+    if (nd) avisar(TRUE, "!" = "{nd} comparaci{if (nd == 1) '\u00f3n qued\u00f3 vac\u00eda' else 'ones quedaron vac\u00edas'}: el grupo no existe en las dos olas o su error no se puede medir.")
     rev <- attr(datos, "revision")
     if (!is.null(rev) && variable %in% rev$variable && rev$categorias_cambian[rev$variable == variable] %in% TRUE)
       avisar(TRUE, "!" = "Las categor\u00edas de {variable} cambian entre olas: la comparaci\u00f3n puede no ser v\u00e1lida.")

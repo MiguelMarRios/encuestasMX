@@ -48,7 +48,12 @@ estimar_areas <- function(directas, covariables, area = NULL, estimacion = "esti
   for (v in c(area, estimacion, error)) if (!v %in% names(directas)) cli::cli_abort("No encontr\u00e9 la columna {.field {v}}.")
   d <- directas[, c(area, estimacion, error, intersect(covariables, names(directas))), drop = FALSE]
   names(d)[1:3] <- c(".area", ".y", ".se")
-  d$.area <- as.character(d$.area)
+  d$.area <- as.character(d$.area); d$.y <- numero_seguro(d$.y, estimacion); d$.se <- numero_seguro(d$.se, error)
+  if (anyNA(d$.area)) cli::cli_abort("{.field {area}} tiene \u00e1reas sin nombre.")
+  if (anyDuplicated(d$.area)) {
+    txt <- y_lista(utils::head(unique(d$.area[duplicated(d$.area)]), 4))
+    cli::cli_abort(c("Hay \u00e1reas repetidas en {.arg directas}: {txt}.", "i" = "El modelo necesita una fila por \u00e1rea; si estimaste por m\u00e1s de una variable, filtra primero."))
+  }
   faltan <- setdiff(covariables, names(d))
   base <- data.frame(.area = unique(c(if (identical(areas, "todas")) character() else areas, d$.area)))
   if (length(faltan)) {
@@ -117,7 +122,11 @@ estimar_areas <- function(directas, covariables, area = NULL, estimacion = "esti
     txt <- paste0("El coeficiente de variaci\u00f3n baj\u00f3 ", round(100 * mejora), " % en la mediana de las \u00e1reas; las de precisi\u00f3n baja pasaron de ",
                   bajas_antes, " a ", bajas_despues, ".")
     avisar(TRUE, "i" = "{txt}")
-    ns <- sum(out$tipo == "sint\u00e9tica", na.rm = TRUE)
+    nulas <- sum(!is.na(out$directa) & out$tipo %in% "sint\u00e9tica")
+    if (nulas) avisar(TRUE, "!" = "{nulas} \u00e1rea{if (nulas == 1) '' else 's'} con muestra no tiene{if (nulas == 1) '' else 'n'} error est\u00e1ndar utilizable y no entr{if (nulas == 1) '\u00f3' else 'aron'} al ajuste: su resultado viene s\u00f3lo del modelo.")
+    vacias <- sum(is.na(out$eblup))
+    if (vacias) avisar(TRUE, "!" = "{vacias} \u00e1rea{if (vacias == 1) '' else 's'} qued{if (vacias == 1) '\u00f3' else 'aron'} sin estimaci\u00f3n porque le{if (vacias == 1) '' else 's'} falta alguna covariable.")
+    ns <- sum(is.na(out$directa) & out$tipo %in% "sint\u00e9tica", na.rm = TRUE)
     if (ns) {
       txt <- paste0(ns, pl(ns, " \u00e1rea sin muestra recibi\u00f3", " \u00e1reas sin muestra recibieron"), " la predicci\u00f3n del modelo: depende por completo de las covariables.")
       avisar(TRUE, "!" = "{txt}")

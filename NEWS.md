@@ -1,3 +1,15 @@
+# encuestasMX 0.8.2
+
+* `disenar()` se detiene si el factor de expansión trae comas de miles o coma decimal. Antes esos registros se quitaban como si no tuvieran factor. Un factor guardado como `factor` de R ya se lee por su valor: antes se usaba el número de nivel.
+* `disenar()` se detiene si hay UPM o estratos vacíos. Antes se juntaban en una UPM llamada "NA".
+* `estimar()` y `comparar_ediciones()` dicen cuántos casos quedan fuera por falta de dato y qué parte de la población son, y avisan si un código de "no sabe" entra como número o si un total suma varias ediciones.
+* Cuando un grupo tiene una sola UPM, o todos contestaron igual, el error queda vacío y la precisión es "sin dato". Antes salía error cero y precisión "alta".
+* El intervalo de una proporción ya no sale de 0 a 100.
+* `armonizar()` deja `NA` donde falta el estado o el municipio (antes, el texto "NA"), y lee bien `ubica_geo` numérica o de nueve dígitos.
+* `apilar_ediciones()` no separa "01" y 1 en dos categorías cuando un año se leyó como texto y otro como número.
+* `calibrar()` revisa que los porcentajes sumen 100; `comparar_composicion()` ya no cuenta en el total a quien no tiene categoría; `estimar_areas()` no acepta áreas repetidas.
+* Las cifras oficiales de referencia son las mismas que en 0.8.1.
+
 # encuestasMX 0.8.1
 
 * El nombre lleva MX en mayúsculas: ahora es `library(encuestasMX)`, antes `library(encuestasmx)`. Las funciones son las mismas.

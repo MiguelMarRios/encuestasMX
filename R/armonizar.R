@@ -52,17 +52,16 @@ armonizar <- function(datos, mensajes = TRUE) {
   if (is.null(m)) m <- mapa_comun(datos)
   primera <- function(v) { v <- intersect(v, names(datos)); if (length(v)) v[1] else NULL }
   m$ent <- primera(m$ent); m$mun <- primera(m$mun); m$tam <- primera(m$tam)
-  dos <- function(x, w) formatC(suppressWarnings(as.integer(x)), width = w, flag = "0")
   if (!is.null(m$geo) && m$geo %in% names(datos)) {
-    g <- dos(datos[[m$geo]], 5)
+    g <- clave_municipal(datos[[m$geo]])
     datos$cve_ent <- substr(g, 1, 2); datos$cvegeo <- g
   } else if (!is.null(m$ent)) {
-    datos$cve_ent <- dos(datos[[m$ent]], 2)
-    if (!is.null(m$mun)) datos$cvegeo <- paste0(datos$cve_ent, dos(datos[[m$mun]], 3))
+    datos$cve_ent <- con_ceros(datos[[m$ent]], 2)
+    if (!is.null(m$mun)) { mu <- con_ceros(datos[[m$mun]], 3); datos$cvegeo <- ifelse(is.na(datos$cve_ent) | is.na(mu), NA_character_, paste0(datos$cve_ent, mu)) }
   }
-  if (m$sexo %in% names(datos)) datos$mujer <- suppressWarnings(as.integer(datos[[m$sexo]])) == m$mujer
+  if (m$sexo %in% names(datos)) datos$mujer <- entero(datos[[m$sexo]]) == m$mujer
   if (m$edad %in% names(datos)) {
-    e <- suppressWarnings(as.integer(datos[[m$edad]]))
+    e <- entero(datos[[m$edad]])
     e[e == 999 | (fam %in% c("enoe", "envipe") & e == 99)] <- NA
     d <- dic_de(datos, obligatorio = FALSE)
     if (!is.null(d)) {
@@ -72,7 +71,7 @@ armonizar <- function(datos, mensajes = TRUE) {
     datos$edad <- e
   }
   if (!is.null(m$tam)) {
-    k <- m$tam_map[as.character(suppressWarnings(as.integer(datos[[m$tam]])))]
+    k <- m$tam_map[as.character(entero(datos[[m$tam]]))]
     datos$tamano_localidad <- factor(tamanos[k], levels = tamanos)
   } else datos$tamano_localidad <- factor(NA, levels = tamanos)
   if ("cvegeo" %in% names(datos) && requireNamespace("territorioMX", quietly = TRUE)) {

@@ -31,9 +31,16 @@ disenar <- function(datos, filtro = NULL, mensajes = TRUE) {
     cli::cli_abort(c("La tabla {.val {a$tabla}} no trae las variables del dise\u00f1o muestral.",
                      "i" = "\u00danela con {.fn unir_tablas} a una que s\u00ed las trae: {txt}."))
   }
-  datos[[reg$factor]] <- suppressWarnings(as.numeric(datos[[reg$factor]]))
+  datos[[reg$factor]] <- numero_seguro(datos[[reg$factor]], reg$factor)
   sin_factor <- is.na(datos[[reg$factor]]) | datos[[reg$factor]] <= 0
   if (any(sin_factor)) datos <- datos[!sin_factor, , drop = FALSE]
+  if (!nrow(datos)) cli::cli_abort("Ning\u00fan registro tiene factor de expansi\u00f3n en {.field {reg$factor}}.")
+  # paste() volver\u00eda "NA" una UPM m\u00e1s y juntar\u00eda ah\u00ed hogares de todo el pa\u00eds
+  for (v in c(reg$upm, reg$estrato)) {
+    n <- sum(is.na(datos[[v]]) | trimws(as.character(datos[[v]])) %in% c("", "NA"))
+    if (n) cli::cli_abort(c("{.field {v}} est\u00e1 vac\u00eda en {n} registro{if (n == 1) '' else 's'} con factor de expansi\u00f3n.",
+                            "i" = "Sin UPM y estrato el error est\u00e1ndar sale mal. Revisa la lectura del archivo antes de seguir."))
+  }
   ola <- if (isTRUE(a$apilada)) datos$.edicion else ""
   # En encuestas transversales, cada edici\u00f3n es una muestra distinta; en las de panel
   # (ENOE) las mismas UPM vuelven en varias olas y se dejan como un solo conglomerado.
@@ -53,6 +60,9 @@ disenar <- function(datos, filtro = NULL, mensajes = TRUE) {
   filtro <- substitute(filtro)
   if (!is.null(filtro)) {
     quedan <- eval(filtro, d$variables, parent.frame())
+    if (!is.logical(quedan) || length(quedan) != nrow(d$variables)) cli::cli_abort("{.arg filtro} debe dar verdadero o falso para cada registro.")
+    n <- sum(is.na(quedan))
+    if (n) avisar(mensajes, "!" = "{n} registro{if (n == 1) '' else 's'} no tiene{if (n == 1) '' else 'n'} el dato que pide el filtro y qued{if (n == 1) '\u00f3' else 'aron'} fuera.")
     d <- d[!is.na(quedan) & quedan, ]
   }
   if (isTRUE(mensajes)) {

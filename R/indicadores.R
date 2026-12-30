@@ -99,6 +99,7 @@ calcular_indicador <- function(datos, indicador, por = NULL, confianza = 0.90, m
     var <- c(ingreso_corriente = "ing_cor", gasto_corriente_monetario = "gasto_mon")[[indicador]]
   } else if (fam == "enoe") {
     datos$.universo <- n(datos$r_def) == 0 & n(datos$c_res) %in% c(1, 3) & n(datos$eda) >= 15 & n(datos$eda) <= 97
+    datos$.universo <- datos$.universo %in% TRUE
     datos$.pob <- 1
     datos$.pea <- as.numeric(n(datos$clase1) == 1)
     datos$.ocupada <- as.numeric(n(datos$clase2) == 1)
@@ -158,8 +159,8 @@ calcular_indicador <- function(datos, indicador, por = NULL, confianza = 0.90, m
 
 agregar_cve_ent <- function(datos, encuesta) {
   if (!"cve_ent" %in% names(datos)) {
-    fuente <- intersect(c("ubica_geo", "cvegeo", "ent"), names(datos))
-    if (length(fuente)) datos$cve_ent <- formatC(as.integer(substr(sprintf("%s", datos[[fuente[1]]]), 1, if (fuente[1] == "ent") 2 else 2)), width = 2, flag = "0")
-  } else datos$cve_ent <- formatC(as.integer(datos$cve_ent), width = 2, flag = "0")
+    f <- intersect(c("ubica_geo", "cvegeo", "ent"), names(datos))
+    if (length(f)) datos$cve_ent <- if (f[1] == "ent") con_ceros(datos$ent, 2) else substr(clave_municipal(datos[[f[1]]]), 1, 2)
+  } else datos$cve_ent <- con_ceros(datos$cve_ent, 2)
   datos
 }

@@ -10,6 +10,10 @@ calificar <- function(cv) {
 #' Califica la precisión como lo hace el INEGI: alta con un coeficiente de
 #' variación menor a 15 %, moderada entre 15 y 30 %, y baja arriba de 30 %.
 #'
+#' Los casos sin dato no entran al cálculo, y la función dice cuántos son y qué
+#' parte de la población representan. También avisa si un código de "no sabe",
+#' como 99, está entrando como si fuera una cantidad.
+#'
 #' @param diseno Un diseño de [disenar()].
 #' @param variable Nombre de la variable a estimar. Si es lógica o toma solo
 #'   valores 0 y 1, se estima una proporción (en %). Si viene de
@@ -26,7 +30,10 @@ calificar <- function(cv) {
 #' @param mensajes Si es `TRUE`, avisa cuántas estimaciones son poco
 #'   precisas.
 #' @return Un data frame con los grupos, `estimacion`, `error_estandar`,
-#'   `cv` (en %), `li`, `ls`, `n_muestra` y `precision`.
+#'   `cv` (en %), `li`, `ls`, `n_muestra` y `precision`. Donde hay una sola
+#'   UPM, o todos los casos son iguales, el error queda vacío y la precisión
+#'   es "sin dato": ahí no se puede medir. El intervalo de una proporción no
+#'   sale de 0 a 100.
 #' @examples
 #' set.seed(1)
 #' x <- data.frame(upm = rep(1:40, each = 10), est_dis = rep(1:4, each = 100),
@@ -46,6 +53,7 @@ estimar <- function(diseno, variable, por = NULL, tipo = c("media", "total", "ra
   if (length(en) && any(por %in% c("entidad", "cve_ent", "estado", "desc_ent")) && !all(2021:2024 %in% en))
     cli::cli_warn(c("!" = "La ENSANUT de un solo a\u00f1o no representa a los estados: el INSP junta 2020 o 2021 a 2024.",
                     "i" = "Usa {.code ensanutMX::apilar_ensanut(2021:2024)}, o estima por {.field region}."))
+  if (isTRUE(mensajes)) avisar_faltantes(diseno, variable, denominador, por, tipo)
   if (is.factor(v[[variable]]) && tipo == "media") {
     r <- estimar_respuestas(diseno, variable, por, confianza, escala)
     if (isTRUE(mensajes)) {
@@ -86,15 +94,24 @@ estimar <- function(diseno, variable, por = NULL, tipo = c("media", "total", "ra
     est <- as.numeric(stats::coef(b)); se <- as.numeric(survey::SE(b))
     n <- stats::aggregate(list(n = !is.na(diseno$variables[[variable]])), diseno$variables[por], sum)
     for (p in por) n[[p]] <- as.character(n[[p]])
-    llave <- function(x) do.call(paste, c(unname(as.list(x[por])), sep = "\r"))
     out$estimacion <- est; out$error_estandar <- se
-    out$n_muestra <- n$n[match(llave(out), llave(n))]
+    out$n_muestra <- n$n[match(llave_grupo(out, por), llave_grupo(n, por))]
   }
   out$estimacion <- out$estimacion * escala
   out$error_estandar <- out$error_estandar * escala
+  # Una sola UPM, o todos con la misma respuesta, da error cero. No es precisi\u00f3n perfecta: es que no se puede medir
+  usan <- !is.na(diseno$variables[[variable]]) & (if (is.null(denominador)) TRUE else !is.na(diseno$variables[[denominador]]))
+  grupo <- if (is.null(por)) rep("todo", length(usan)) else llave_grupo(diseno$variables, por)
+  upms <- tapply(as.character(diseno$cluster[[1]])[usan], grupo[usan], function(z) length(unique(z)))
+  k <- as.integer(upms[if (is.null(por)) "todo" else llave_grupo(out, por)])
+  por_registro <- nrow(diseno$cluster) && !anyDuplicated(diseno$cluster[[1]])
+  sin_error <- is.na(out$estimacion) | is.na(k) | (k < 2 & !por_registro) | out$error_estandar <= 1e-9 * abs(out$estimacion)
+  sin_error[is.na(sin_error)] <- TRUE
+  out$error_estandar[sin_error] <- NA
   out$cv <- 100 * out$error_estandar / abs(out$estimacion)
   out$li <- out$estimacion - z * out$error_estandar
   out$ls <- out$estimacion + z * out$error_estandar
+  if (tipo == "media" && binaria) { out$li <- pmax(out$li, 0); out$ls <- pmin(out$ls, escala) }
   out$precision <- calificar(out$cv)
   out <- out[, c(por, "estimacion", "error_estandar", "cv", "li", "ls", "n_muestra", "precision")]
   rownames(out) <- NULL
@@ -110,12 +127,44 @@ estimar <- function(diseno, variable, por = NULL, tipo = c("media", "total", "ra
                     " precisi\u00f3n baja (coeficiente de variaci\u00f3n mayor a 30 %): no las publiques sin advertirlo.")
       avisar(TRUE, "!" = "{txt}")
     }
+    if (any(sin_error)) avisar(TRUE, "!" = "{sum(sin_error)} estimaci{if (sum(sin_error) == 1) '\u00f3n no tiene' else 'ones no tienen'} error est\u00e1ndar: hay una sola UPM o todos los casos son iguales. No significa que sea{if (sum(sin_error) == 1) '' else 'n'} exacta{if (sum(sin_error) == 1) '' else 's'}.")
     if (nm > 0) {
       txt <- paste0(nm, pl(nm, " estimaci\u00f3n tiene", " estimaciones tienen"), " precisi\u00f3n moderada: \u00fasalas con cautela.")
       avisar(TRUE, "i" = "{txt}")
     }
   }
   out
+}
+
+llave_grupo <- function(d, por) do.call(paste, c(unname(lapply(d[por], as.character)), sep = "\r"))
+
+# Lo que survey quita con na.rm = TRUE se dice, con el peso que representa
+avisar_faltantes <- function(diseno, variable, denominador, por, tipo) {
+  v <- diseno$variables; w <- as.numeric(stats::weights(diseno, "sampling")); a <- attr(diseno, "encuestasMX")
+  vacio <- function(x) is.na(x) | (is.character(x) & trimws(as.character(x)) == "")
+  dice <- function(que, donde, cola) {
+    if (!any(que) || all(que)) return(invisible())
+    p <- formatC(100 * sum(w[que]) / sum(w), format = "f", digits = 1); n <- num(sum(que))
+    txt <- paste0(n, pl(sum(que), " caso", " casos"), " (", p, " % de la poblaci\u00f3n) sin dato en ", y_lista(donde), ": ", cola)
+    avisar(TRUE, "!" = "{txt}")
+  }
+  falta <- Reduce(`|`, lapply(v[c(variable, denominador)], vacio))
+  dice(falta, c(variable, denominador), if (tipo == "total") "el total no los cuenta, as\u00ed que queda por debajo del real." else "no entran al c\u00e1lculo.")
+  if (!is.null(por)) dice(!falta & Reduce(`|`, lapply(v[por], is.na)), por, "no aparecen en ning\u00fan grupo.")
+  if (tipo == "total" && isTRUE(a$apilada) && !identical(a$encuesta, "ensanut") && !".edicion" %in% por && length(unique(v$.edicion)) > 1)
+    avisar(TRUE, "!" = "Hay varias ediciones juntas y el total las suma. Usa {.code por = \".edicion\"} para verlas por separado.")
+  # C\u00f3digos como 9 o 99 "no sabe" entrar\u00edan al promedio como si fueran cantidades
+  if (!is.null(a) && !isTRUE(a$codificada)) {
+    dic <- tryCatch(dic_de(v, obligatorio = FALSE), error = function(e) NULL)
+    if (is.null(dic)) { m <- v[0, , drop = FALSE]; attr(m, "encuestasMX") <- a; dic <- tryCatch(dic_de(m, obligatorio = FALSE), error = function(e) NULL) }
+    if (!is.null(dic)) for (x in c(variable, denominador)) {
+      k <- dic$codigos[dic$codigos$variable == x, ]; k <- llave_codigo(k$valor[clase_especial(k$etiqueta) != ""])
+      k <- setdiff(k[!is.na(k)], "0"); n <- if (length(k)) sum(llave_codigo(v[[x]]) %in% k) else 0
+      if (n) { txt <- paste0(num(n), pl(n, " caso trae", " casos traen"), " en ", x, " un c\u00f3digo de \u201cno sabe\u201d o \u201cno aplica\u201d (", y_lista(k), ") y est\u00e1 entrando como n\u00famero.")
+        avisar(TRUE, "!" = "{txt}", "i" = "Usa {.fn codificar} antes de {.fn disenar}.") }
+    }
+  }
+  invisible()
 }
 
 # Una variable de codificar() es un factor: se estima el porcentaje de cada respuesta

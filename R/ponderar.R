@@ -94,8 +94,16 @@ calibrar <- function(datos, margenes, peso = NULL, limites = NULL, nombre = "pes
   vars <- unique(margenes$variable)
   faltan <- setdiff(vars, names(datos))
   if (length(faltan)) cli::cli_abort("Tus datos no tienen las columnas {y_lista(faltan)}.")
-  if (!"total" %in% names(margenes)) margenes$total <- margenes$pct / 100 * nrow(datos)
-  w0 <- if (is.null(peso)) rep(1, nrow(datos)) else suppressWarnings(as.numeric(datos[[peso]]))
+  if (!"total" %in% names(margenes)) {
+    suma <- tapply(margenes$pct, margenes$variable, sum)
+    if (anyNA(suma) || any(abs(suma - 100) > 1)) {
+      txt <- y_lista(paste0(names(suma), " (", round(suma, 1), ")"))
+      cli::cli_abort(c("{.field pct} debe sumar 100 en cada variable y suma: {txt}.", "i" = "Si son proporciones de 0 a 1, multipl\u00edcalas por 100."))
+    }
+    margenes$total <- margenes$pct / 100 * nrow(datos)
+  }
+  if (!is.numeric(margenes$total) || anyNA(margenes$total) || any(margenes$total <= 0)) cli::cli_abort("Los m\u00e1rgenes deben ser n\u00fameros positivos, sin vac\u00edos.")
+  w0 <- if (is.null(peso)) rep(1, nrow(datos)) else numero_seguro(datos[[peso]], peso)
   if (anyNA(w0) || any(w0 <= 0)) cli::cli_abort("Los pesos iniciales deben ser positivos y sin {.code NA}.")
   df <- data.frame(.w0 = w0)
   pob <- list(); fs <- list()
@@ -153,6 +161,7 @@ calibrar <- function(datos, margenes, peso = NULL, limites = NULL, nombre = "pes
   attr(datos, "calibracion") <- comp
   attr(datos, "diseno") <- dr
   if (isTRUE(mensajes)) {
+    if (!is.null(attr(datos, "encuestasMX"))) avisar(TRUE, "!" = "Esta tabla es de una encuesta con UPM y estratos, pero {.fn disenar_calibrado} no los toma en cuenta: el error saldr\u00eda m\u00e1s chico de lo que es.")
     txt <- paste0("Calibr\u00e9 ", num(nrow(datos)), " casos a ", length(vars), pl(length(vars), " variable", " variables"), " (",
                   y_lista(vars), "); los pesos suman ", num(round(sum(w))), ".")
     avisar(TRUE, "v" = "{txt}")
@@ -188,7 +197,7 @@ composicion <- function(df, vars, w, pob) {
     x <- df[[v]]; obj <- pob[[v]]
     data.frame(variable = v, categoria = levels(x),
                pct_muestra = as.numeric(100 * prop.table(table(x))),
-               pct_ponderado = as.numeric(100 * tapply(w, x, sum, default = 0) / sum(w)),
+               pct_ponderado = as.numeric(100 * tapply(w, x, sum, default = 0) / sum(w[!is.na(x)])),
                pct_objetivo = 100 * obj$Freq / sum(obj$Freq))
   }))
 }
@@ -214,11 +223,15 @@ comparar_composicion <- function(datos, margenes, peso = NULL) {
   faltan <- setdiff(vars, names(datos))
   if (length(faltan)) cli::cli_abort("Tus datos no tienen las columnas {y_lista(faltan)}.")
   if (!"total" %in% names(margenes)) margenes$total <- margenes$pct
-  w <- if (is.null(peso)) rep(1, nrow(datos)) else as.numeric(datos[[peso]])
+  w <- if (is.null(peso)) rep(1, nrow(datos)) else numero_seguro(datos[[peso]], peso)
+  if (anyNA(w) || any(w < 0)) cli::cli_abort("Los pesos no pueden estar vac\u00edos ni ser negativos.")
   df <- data.frame(row.names = seq_len(nrow(datos))); pob <- list()
   for (v in vars) {
     obj <- margenes[margenes$variable == v, ]
     df[[v]] <- factor(as.character(datos[[v]]), levels = obj$categoria)
+    sobran <- setdiff(stats::na.omit(unique(as.character(datos[[v]]))), obj$categoria); n <- sum(is.na(df[[v]]))
+    if (length(sobran)) { txt <- y_lista(sobran); cli::cli_warn("Estas categor\u00edas de {.field {v}} no est\u00e1n en los m\u00e1rgenes y quedan fuera: {txt}.") }
+    if (n) cli::cli_inform(c("!" = "{n} caso{if (n == 1) '' else 's'} sin categor\u00eda v\u00e1lida en {.field {v}}: los porcentajes son sobre el resto."))
     pob[[v]] <- data.frame(obj$categoria, Freq = obj$total)
   }
   out <- composicion(df, vars, w, pob)
@@ -240,7 +253,8 @@ comparar_composicion <- function(datos, margenes, peso = NULL) {
 #' tamano_efectivo(c(0.5, 0.5, 2, 4))
 #' @export
 tamano_efectivo <- function(pesos) {
-  pesos <- as.numeric(pesos)
+  pesos <- numero_seguro(pesos, "pesos")
+  if (!length(pesos) || anyNA(pesos) || any(pesos < 0)) cli::cli_abort("Los pesos no pueden estar vac\u00edos ni ser negativos.")
   ne <- sum(pesos)^2 / sum(pesos^2)
   structure(ne, efecto_diseno = length(pesos) / ne)
 }
@@ -284,7 +298,8 @@ ponderar_propension <- function(panel, referencia, variables, peso_referencia, n
     niv <- unique(c(as.character(b[[v]]), as.character(a[[v]])))
     a[[v]] <- factor(a[[v]], levels = niv); b[[v]] <- factor(b[[v]], levels = niv)
   }
-  wr <- as.numeric(referencia[[peso_referencia]])
+  wr <- numero_seguro(referencia[[peso_referencia]], peso_referencia)
+  if (anyNA(wr) || any(wr <= 0)) cli::cli_abort("{.field {peso_referencia}} debe ser positivo y sin vac\u00edos en la referencia.")
   junto <- rbind(cbind(a, .en_panel = 1, .w = 1), cbind(b, .en_panel = 0, .w = wr * nrow(panel) / sum(wr)))
   if (anyNA(junto[, variables])) cli::cli_abort("Hay valores sin dato en las variables explicativas.")
   f <- stats::as.formula(paste(".en_panel ~", paste0("`", variables, "`", collapse = " + ")))

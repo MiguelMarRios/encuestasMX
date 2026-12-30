@@ -41,13 +41,21 @@ precisas.}
 }
 \value{
 Un data frame con los grupos, \code{estimacion}, \code{error_estandar},
-\code{cv} (en \%), \code{li}, \code{ls}, \code{n_muestra} y \code{precision}.
+\code{cv} (en \%), \code{li}, \code{ls}, \code{n_muestra} y \code{precision}. Donde hay una sola
+UPM, o todos los casos son iguales, el error queda vacío y la precisión
+es "sin dato": ahí no se puede medir. El intervalo de una proporción no
+sale de 0 a 100.
 }
 \description{
 Calcula medias, proporciones, totales o razones con su error estándar,
 intervalo de confianza y coeficiente de variación, en total o por grupos.
 Califica la precisión como lo hace el INEGI: alta con un coeficiente de
 variación menor a 15 \%, moderada entre 15 y 30 \%, y baja arriba de 30 \%.
+}
+\details{
+Los casos sin dato no entran al cálculo, y la función dice cuántos son y qué
+parte de la población representan. También avisa si un código de "no sabe",
+como 99, está entrando como si fuera una cantidad.
 }
 \examples{
 set.seed(1)

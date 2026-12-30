@@ -1,6 +1,6 @@
 Package: encuestasMX
 Title: Analizar Encuestas del INEGI con su Diseño Muestral
-Version: 0.8.1
+Version: 0.8.2
 Authors@R:
     person("Miguel Ángel", "Martínez Ríos", , "p42538@correo.uia.mx", role = c("aut", "cre", "cph"),
            comment = c(ORCID = "0000-0002-6101-4663"))

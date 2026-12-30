@@ -136,7 +136,7 @@ estimar_local <- function(diseno, variable, censo, respuesta = NULL, ageb = NULL
     if (is.null(respuesta) || !respuesta %in% y) { txt <- y_lista(utils::head(unique(stats::na.omit(y)), 8)); cli::cli_abort(c("Dime qu\u00e9 respuesta de {.field {variable}} quieres con {.arg respuesta}.", "i" = "Las hay: {txt}.")) }
     y <- as.numeric(y == respuesta)
   }
-  y <- as.numeric(y); if (all(y %in% c(0, 1, NA))) { y <- 100 * y; pct <- TRUE }
+  y <- if (is.logical(y)) as.numeric(y) else numero_seguro(y, variable); if (all(y %in% c(0, 1, NA))) { y <- 100 * y; pct <- TRUE }
   upm <- as.character(diseno$cluster[[1]])
   if (is.null(ageb) && identical(a$encuesta, "ensanut") && "upm" %in% names(d)) ageb <- "upm"
   clave <- if (is.character(ageb)) { if (!ageb %in% names(d)) cli::cli_abort("No encontr\u00e9 la columna {.field {ageb}}."); sub("^.*([0-9]{9}[0-9A-Z]{4})$", "\\1", as.character(d[[ageb]])) }
